@@ -125,30 +125,46 @@ export const formatName = pipe<string>(
 
 const realDebridHosts = ["https://1fichier.com", "https://mediafire.com"];
 
-export const getDownloadersForUri = (uri: string) => {
-  if (uri.startsWith("https://gofile.io")) return [Downloader.Gofile];
+const getHostname = (uri: string): string | null => {
+  try {
+    return new URL(uri).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+};
 
-  if (uri.startsWith("https://pixeldrain.com")) return [Downloader.PixelDrain];
-  if (uri.startsWith("https://datanodes.to")) return [Downloader.Datanodes];
-  if (uri.startsWith("https://www.mediafire.com"))
+const hostMatches = (hostname: string | null, hosts: string[]) => {
+  if (!hostname) return false;
+
+  return hosts.some((host) => {
+    const normalizedHost = host.replace(/^www\./, "").toLowerCase();
+    return (
+      hostname === normalizedHost || hostname === `www.${normalizedHost}`
+    );
+  });
+};
+
+export const getDownloadersForUri = (uri: string) => {
+  const hostname = getHostname(uri);
+
+  if (hostMatches(hostname, ["gofile.io"])) return [Downloader.Gofile];
+
+  if (hostMatches(hostname, ["pixeldrain.com"])) return [Downloader.PixelDrain];
+  if (hostMatches(hostname, ["datanodes.to"])) return [Downloader.Datanodes];
+  if (hostMatches(hostname, ["mediafire.com"]))
     return [Downloader.Mediafire];
   if (
-    uri.startsWith("https://buzzheavier.com") ||
-    uri.startsWith("https://bzzhr.co") ||
-    uri.startsWith("https://fuckingfast.net")
+    hostMatches(hostname, ["buzzheavier.com", "bzzhr.co", "fuckingfast.net"])
   ) {
     return [Downloader.Buzzheavier];
   }
-  if (uri.startsWith("https://fuckingfast.co")) {
+  if (hostMatches(hostname, ["fuckingfast.co"])) {
     return [Downloader.FuckingFast];
   }
-  if (
-    uri.startsWith("https://vikingfile.com") ||
-    uri.startsWith("https://vik1ngfile.site")
-  ) {
+  if (hostMatches(hostname, ["vikingfile.com", "vik1ngfile.site"])) {
     return [Downloader.VikingFile];
   }
-  if (uri.startsWith("https://www.rootz.so")) {
+  if (hostMatches(hostname, ["rootz.so"])) {
     return [Downloader.Rootz];
   }
 
